@@ -1,0 +1,31 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h3>👤 Nouveau Patient</h3>
+
+    <form method="post" class="card p-4 shadow">
+        {% csrf_token %}
+
+        <div class="row">
+            <div class="col-md-6">{{ form.first_name.label }} {{ form.first_name }}</div>
+            <div class="col-md-6">{{ form.last_name.label }} {{ form.last_name }}</div>
+        </div>
+
+        <div class="row mt-2">
+            <div class="col-md-6">{{ form.email.label }} {{ form.email }}</div>
+            <div class="col-md-6">{{ form.phone.label }} {{ form.phone }}</div>
+        </div>
+
+        <div class="mt-2">
+            {{ form.adresse.label }} {{ form.adresse }}
+        </div>
+
+        <hr>
+
+        {{ form.as_p }}
+
+        <button class="btn btn-primary w-100">Enregistrer</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html>
+<head><title>Liste des patients</title><style>body{font-family:Arial;margin:20px}</style></head>
+<body><h1>👥 Liste des patients</h1><a href="/">← Retour</a><a href="/patients/create/">➕ Nouveau</a>
+<table border="1" cellpadding="10"><tr><th>ID</th><th>Nom</th><th>Prénom</th><th>Téléphone</th><th>Actions</th></tr>
+{% for p in patients %}<tr><td>{{ p.id }}</td><td>{{ p.nom }}</td><td>{{ p.prenom }}</td><td>{{ p.telephone }}</td>
+<td><a href="/patients/{{ p.id }}/">Voir</a></td></tr>{% empty %}<tr><td colspan="5">Aucun patient</td></tr>{% endfor %}</table></body></html>

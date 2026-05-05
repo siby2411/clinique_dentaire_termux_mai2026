@@ -1,0 +1,42 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <div class="card shadow p-4">
+
+        <h3 class="mb-3">💰 Nouvelle Facture</h3>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label>Patient</label>
+                {{ form.patient }}
+            </div>
+
+            <div class="mb-3">
+                <label>Rendez-vous</label>
+                {{ form.rendezvous }}
+            </div>
+
+            <div class="mb-3">
+                <label>Total HT</label>
+                {{ form.total_ht }}
+            </div>
+
+            <div class="mb-3">
+                <label>TVA</label>
+                {{ form.tva }}
+            </div>
+
+            <button type="submit" class="btn btn-success w-100">
+                Valider la facture
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+{% endblock %}

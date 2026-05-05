@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html>
+<head><title>Détails patient</title><style>body{font-family:Arial;margin:20px}</style></head>
+<body><h1>👤 {{ patient.nom }} {{ patient.prenom }}</h1><a href="/patients/">← Retour</a>
+<p><strong>Téléphone:</strong> {{ patient.telephone|default:"-" }}</p>
+<p><strong>Email:</strong> {{ patient.email|default:"-" }}</p>
+<p><strong>Adresse:</strong> {{ patient.adresse|default:"-" }}</p>
+<p><strong>Date naissance:</strong> {{ patient.date_naissance|date:"d/m/Y"|default:"-" }}</p>
+</body></html>

@@ -1,0 +1,79 @@
+from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+from django.apps import apps
+
+# Récupérer la liste des modèles existants
+core_models = {model.__name__: model for model in apps.get_app_config('core').get_models()}
+
+# Enregistrer User si disponible
+if 'User' in core_models:
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    
+    class CustomUserAdmin(UserAdmin):
+        list_display = ('username', 'email', 'is_staff')
+        list_filter = ('is_staff',)
+    
+    admin.site.register(User, CustomUserAdmin)
+
+# Enregistrer Patient
+if 'Patient' in core_models:
+    @admin.register(core_models['Patient'])
+    class PatientAdmin(admin.ModelAdmin):
+        list_display = ('nom', 'prenom', 'telephone', 'email')
+        search_fields = ('nom', 'prenom')
+
+# Enregistrer Dentiste
+if 'Dentiste' in core_models:
+    @admin.register(core_models['Dentiste'])
+    class DentisteAdmin(admin.ModelAdmin):
+        list_display = ('user', 'specialite', 'telephone')
+
+# Enregistrer RendezVous
+if 'RendezVous' in core_models:
+    @admin.register(core_models['RendezVous'])
+    class RendezVousAdmin(admin.ModelAdmin):
+        list_display = ('patient', 'date_rdv', 'statut')
+        list_filter = ('statut', 'date_rdv')
+
+# Enregistrer Soin
+if 'Soin' in core_models:
+    @admin.register(core_models['Soin'])
+    class SoinAdmin(admin.ModelAdmin):
+        list_display = ('nom', 'prix', 'duree')
+
+# Enregistrer Facture
+if 'Facture' in core_models:
+    @admin.register(core_models['Facture'])
+    class FactureAdmin(admin.ModelAdmin):
+        list_display = ('numero', 'patient', 'montant_total', 'statut')
+
+# Enregistrer Paiement
+if 'Paiement' in core_models:
+    @admin.register(core_models['Paiement'])
+    class PaiementAdmin(admin.ModelAdmin):
+        list_display = ('facture', 'montant', 'mode', 'date_paiement')
+
+# Enregistrer MouvementStock (si existe)
+if 'MouvementStock' in core_models:
+    @admin.register(core_models['MouvementStock'])
+    class MouvementStockAdmin(admin.ModelAdmin):
+        list_display = ('article', 'type_mouvement', 'quantite', 'date_mouvement')
+
+# Enregistrer Radiographie
+if 'Radiographie' in core_models:
+    @admin.register(core_models['Radiographie'])
+    class RadiographieAdmin(admin.ModelAdmin):
+        list_display = ('patient', 'type', 'date_realisation')
+
+# Enregistrer autres modèles s'ils existent
+autres_modeles = ['CompteFinancier', 'EcritureComptable', 'FeuillePaie', 
+                   'Presence', 'ContratPersonnel', 'Conseil', 'TypeTraitement']
+
+for modele_nom in autres_modeles:
+    if modele_nom in core_models:
+        @admin.register(core_models[modele_nom])
+        class GenericAdmin(admin.ModelAdmin):
+            pass
+
+print("✅ Admin enregistré avec succès")

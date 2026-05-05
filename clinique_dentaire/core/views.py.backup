@@ -1,0 +1,327 @@
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib import messages
+from django.apps import apps
+from django.db.models import Sum, Count, Q
+from django.utils import timezone
+from datetime import datetime, timedelta
+
+# Récupérer tous les modèles
+Patient = apps.get_model('core', 'Patient')
+Dentiste = apps.get_model('core', 'Dentiste')
+RendezVous = apps.get_model('core', 'RendezVous')
+Radiographie = apps.get_model('core', 'Radiographie')
+Facture = apps.get_model('core', 'Facture')
+Paiement = apps.get_model('core', 'Paiement')
+Soin = apps.get_model('core', 'Soin')
+Presence = apps.get_model('core', 'Presence')
+User = apps.get_model('core', 'User')
+
+from .forms import (
+    PatientForm, DentisteForm, RendezVousForm, RadiographieForm,
+    FactureForm, PaiementForm, SoinForm, PresenceForm
+)
+
+def is_admin(user):
+    return user.is_authenticated and (user.is_superuser or user.is_staff)
+
+@login_required
+def dashboard(request):
+    """Dashboard principal avec statistiques"""
+    
+    # Statistiques globales
+    today = timezone.now().date()
+    week_ago = today - timedelta(days=7)
+    
+    context = {
+        # Statistiques principales
+        'total_patients': Patient.objects.count(),
+        'total_dentistes': Dentiste.objects.count(),
+        'total_rdv': RendezVous.objects.count(),
+        'total_factures': Facture.objects.count(),
+        'total_radiographies': Radiographie.objects.count(),
+        
+        # Statistiques financières
+        'ca_total': Facture.objects.aggregate(Sum('montant_total'))['montant_total__sum'] or 0,
+        'ca_mois': Facture.objects.filter(date_creation__month=timezone.now().month).aggregate(Sum('montant_total'))['montant_total__sum'] or 0,
+        'ca_semaine': Facture.objects.filter(date_creation__gte=week_ago).aggregate(Sum('montant_total'))['montant_total__sum'] or 0,
+        
+        # Statistiques de présence
+        'presence_aujourdhui': Presence.objects.filter(date=today, statut='present').count(),
+        'presence_absents': Presence.objects.filter(date=today, statut='absent').count(),
+        
+        # Rendez-vous du jour
+        'rdv_aujourdhui': RendezVous.objects.filter(date_rdv__date=today).count(),
+        
+        # Dernières activités
+        'derniers_patients': Patient.objects.all().order_by('-id')[:5],
+        'derniers_rdv': RendezVous.objects.all().order_by('-date_rdv')[:5],
+        'dernieres_factures': Facture.objects.all().order_by('-date_creation')[:5],
+    }
+    return render(request, 'core/dashboard.html', context)
+
+# ========== CRUD PATIENTS ==========
+@login_required
+def patient_list(request):
+    patients = Patient.objects.all().order_by('-id')
+    return render(request, 'core/patient_list.html', {'patients': patients})
+
+@login_required
+def patient_detail(request, pk):
+    patient = get_object_or_404(Patient, pk=pk)
+    rendezvous = RendezVous.objects.filter(patient=patient)
+    radiographies = Radiographie.objects.filter(patient=patient)
+    factures = Facture.objects.filter(patient=patient)
+    return render(request, 'core/patient_detail.html', {
+        'patient': patient, 'rendezvous': rendezvous,
+        'radiographies': radiographies, 'factures': factures
+    })
+
+@login_required
+def patient_create(request):
+    if request.method == 'POST':
+        form = PatientForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Patient créé avec succès')
+            return redirect('patient_list')
+    else:
+        form = PatientForm()
+    return render(request, 'core/patient_form.html', {'form': form})
+
+@login_required
+def patient_edit(request, pk):
+    patient = get_object_or_404(Patient, pk=pk)
+    if request.method == 'POST':
+        form = PatientForm(request.POST, instance=patient)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Patient modifié')
+            return redirect('patient_detail', pk=pk)
+    else:
+        form = PatientForm(instance=patient)
+    return render(request, 'core/patient_form.html', {'form': form, 'patient': patient})
+
+@login_required
+def patient_delete(request, pk):
+    patient = get_object_or_404(Patient, pk=pk)
+    if request.method == 'POST':
+        patient.delete()
+        messages.success(request, 'Patient supprimé')
+        return redirect('patient_list')
+    return render(request, 'core/patient_confirm_delete.html', {'patient': patient})
+
+# ========== CRUD RENDEZ-VOUS ==========
+@login_required
+def rendezvous_list(request):
+    rendezvous = RendezVous.objects.all().order_by('-date_rdv')
+    return render(request, 'core/rendezvous_list.html', {'rendezvous': rendezvous})
+
+@login_required
+def rendezvous_create(request):
+    if request.method == 'POST':
+        form = RendezVousForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Rendez-vous créé')
+            return redirect('rendezvous_list')
+    else:
+        form = RendezVousForm()
+    return render(request, 'core/rendezvous_form.html', {'form': form})
+
+@login_required
+def rendezvous_edit(request, pk):
+    rdv = get_object_or_404(RendezVous, pk=pk)
+    if request.method == 'POST':
+        form = RendezVousForm(request.POST, instance=rdv)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Rendez-vous modifié')
+            return redirect('rendezvous_list')
+    else:
+        form = RendezVousForm(instance=rdv)
+    return render(request, 'core/rendezvous_form.html', {'form': form, 'rdv': rdv})
+
+# ========== CRUD RADIOGRAPHIES ==========
+@login_required
+def radiographie_list(request):
+    radiographies = Radiographie.objects.all().order_by('-date_upload')
+    return render(request, 'core/radiographie_list.html', {'radiographies': radiographies})
+
+@login_required
+def radiographie_create(request):
+    if request.method == 'POST':
+        form = RadiographieForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Radiographie ajoutée')
+            return redirect('radiographie_list')
+    else:
+        form = RadiographieForm()
+    return render(request, 'core/radiographie_form.html', {'form': form})
+
+# ========== CRUD FACTURES ==========
+@login_required
+def facture_list(request):
+    factures = Facture.objects.all().order_by('-date_creation')
+    total = factures.aggregate(Sum('montant_total'))['montant_total__sum'] or 0
+    return render(request, 'core/facture_list.html', {'factures': factures, 'total': total})
+
+@login_required
+def facture_create(request):
+    if request.method == 'POST':
+        form = FactureForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Facture créée')
+            return redirect('facture_list')
+    else:
+        form = FactureForm()
+    return render(request, 'core/facture_form.html', {'form': form})
+
+# ========== CRUD PAIEMENTS ==========
+@login_required
+def paiement_list(request):
+    paiements = Paiement.objects.all().order_by('-date_paiement')
+    total = paiements.aggregate(Sum('montant'))['montant__sum'] or 0
+    return render(request, 'core/paiement_list.html', {'paiements': paiements, 'total': total})
+
+@login_required
+def paiement_create(request):
+    if request.method == 'POST':
+        form = PaiementForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Paiement enregistré')
+            return redirect('paiement_list')
+    else:
+        form = PaiementForm()
+    return render(request, 'core/paiement_form.html', {'form': form})
+
+# ========== CRUD SOINS ==========
+@login_required
+def soin_list(request):
+    soins = Soin.objects.all()
+    return render(request, 'core/soin_list.html', {'soins': soins})
+
+@login_required
+def soin_create(request):
+    if request.method == 'POST':
+        form = SoinForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Soin ajouté')
+            return redirect('soin_list')
+    else:
+        form = SoinForm()
+    return render(request, 'core/soin_form.html', {'form': form})
+
+# ========== CRUD DENTISTES ==========
+@login_required
+def dentiste_list(request):
+    dentistes = Dentiste.objects.all()
+    return render(request, 'core/dentiste_list.html', {'dentistes': dentistes})
+
+@login_required
+def dentiste_create(request):
+    if request.method == 'POST':
+        form = DentisteForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Dentiste ajouté')
+            return redirect('dentiste_list')
+    else:
+        form = DentisteForm()
+    return render(request, 'core/dentiste_form.html', {'form': form})
+
+# ========== CRUD PRESENCES ==========
+@login_required
+def presence_list(request):
+    presences = Presence.objects.all().order_by('-date')
+    return render(request, 'core/presence_list.html', {'presences': presences})
+
+@login_required
+def presence_create(request):
+    if request.method == 'POST':
+        form = PresenceForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Présence enregistrée')
+            return redirect('presence_list')
+    else:
+        form = PresenceForm()
+    return render(request, 'core/presence_form.html', {'form': form})
+
+# ========== RAPPORTS FINANCIERS ==========
+@login_required
+def rapports_financiers(request):
+    today = timezone.now()
+    mois_courant = today.month
+    annee_courante = today.year
+    
+    # Chiffre d'affaires par mois
+    ca_par_mois = []
+    for mois in range(1, 13):
+        total = Facture.objects.filter(
+            date_creation__month=mois,
+            date_creation__year=annee_courante
+        ).aggregate(Sum('montant_total'))['montant_total__sum'] or 0
+        ca_par_mois.append({'mois': mois, 'total': total})
+    
+    # Paiements par mode
+    paiements_par_mode = Paiement.objects.values('mode').annotate(
+        total=Sum('montant')
+    ).order_by('-total')
+    
+    # Top patients
+    top_patients = Facture.objects.values('patient__nom', 'patient__prenom').annotate(
+        total=Sum('montant_total')
+    ).order_by('-total')[:5]
+    
+    context = {
+        'ca_par_mois': ca_par_mois,
+        'paiements_par_mode': paiements_par_mode,
+        'top_patients': top_patients,
+        'total_ca': Facture.objects.aggregate(Sum('montant_total'))['montant_total__sum'] or 0,
+        'total_impaye': Facture.objects.filter(statut='impaye').aggregate(Sum('montant_total'))['montant_total__sum'] or 0,
+    }
+    return render(request, 'core/rapports_financiers.html', context)
+
+# ========== STATISTIQUES ==========
+@login_required
+def statistiques(request):
+    today = timezone.now().date()
+    
+    # Rendez-vous par statut
+    rdv_statut = {
+        'planifie': RendezVous.objects.filter(statut='planifie').count(),
+        'effectue': RendezVous.objects.filter(statut='effectue').count(),
+        'annule': RendezVous.objects.filter(statut='annule').count(),
+    }
+    
+    # Présence par mois
+    presence_mensuelle = []
+    for i in range(6):
+        mois = today.replace(day=1) - timedelta(days=30*i)
+        presence_mensuelle.append({
+            'mois': mois.strftime('%B'),
+            'present': Presence.objects.filter(date__year=mois.year, date__month=mois.month, statut='present').count(),
+            'absent': Presence.objects.filter(date__year=mois.year, date__month=mois.month, statut='absent').count(),
+        })
+    
+    context = {
+        'rdv_statut': rdv_statut,
+        'presence_mensuelle': presence_mensuelle,
+        'total_patients': Patient.objects.count(),
+        'patients_mois': Patient.objects.filter(date_creation__month=today.month).count(),
+        'taux_occupation': (Presence.objects.filter(date=today, statut='present').count() / max(Dentiste.objects.count(), 1)) * 100,
+    }
+    return render(request, 'core/statistiques.html', context)
+
+def search(request):
+    query = request.GET.get('q', '')
+    results = {
+        'patients': Patient.objects.filter(Q(nom__icontains=query) | Q(prenom__icontains=query)) if query else [],
+        'factures': Facture.objects.filter(numero__icontains=query) if query else [],
+    }
+    return render(request, 'core/search.html', {'query': query, 'results': results})

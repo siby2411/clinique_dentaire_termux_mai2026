@@ -1,0 +1,45 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <div class="row g-3">
+
+        <div class="col-md-3">
+            <a href="{% url 'core:patient_list' %}" class="btn btn-primary w-100">👥 Patients</a>
+        </div>
+
+        <div class="col-md-3">
+            <a href="{% url 'core:dentiste_list' %}" class="btn btn-success w-100">👨‍⚕️ Dentistes</a>
+        </div>
+
+        <div class="col-md-3">
+            <a href="{% url 'core:rendezvous_list' %}" class="btn btn-warning w-100">📅 Rendez-vous</a>
+        </div>
+
+        <div class="col-md-3">
+            <a href="{% url 'core:facture_list' %}" class="btn btn-danger w-100">💰 Factures</a>
+        </div>
+
+        <div class="col-md-3 mt-2">
+            <a href="{% url 'core:paiement_list' %}" class="btn btn-info w-100">💳 Paiements</a>
+        </div>
+
+        <div class="col-md-3 mt-2">
+            <a href="{% url 'core:soin_list' %}" class="btn btn-dark w-100">🦷 Soins</a>
+        </div>
+
+        <div class="col-md-3 mt-2">
+            <a href="{% url 'core:radiographie_list' %}" class="btn btn-secondary w-100">🩻 Radiographies</a>
+        </div>
+
+        <div class="col-md-3 mt-2">
+            <a href="{% url 'core:statistiques' %}" class="btn btn-primary w-100">📊 Statistiques</a>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

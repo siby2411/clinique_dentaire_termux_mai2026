@@ -1,0 +1,32 @@
+from django import forms
+from .models import Radiographie, Patient, RendezVous
+
+class RadiographieForm(forms.ModelForm):
+    class Meta:
+        model = Radiographie
+        fields = ['patient', 'type', 'date_realisation', 'resultats', 'image']
+        widgets = {
+            'date_realisation': forms.DateInput(attrs={'type': 'date'}),
+            'resultats': forms.Textarea(attrs={'rows': 4}),
+        }
+
+class RechercheForm(forms.Form):
+    query = forms.CharField(label='Rechercher', max_length=100, required=False)
+    date_debut = forms.DateField(label='Date début', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
+    date_fin = forms.DateField(label='Date fin', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
+    
+class PatientForm(forms.ModelForm):
+    class Meta:
+        model = Patient
+        fields = ['nom', 'prenom', 'date_naissance', 'telephone', 'email', 'adresse']
+        widgets = {
+            'date_naissance': forms.DateInput(attrs={'type': 'date'}),
+        }
+
+class RendezVousForm(forms.ModelForm):
+    class Meta:
+        model = RendezVous
+        fields = ['patient', 'dentiste', 'date_rdv', 'motif', 'statut']
+        widgets = {
+            'date_rdv': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
+        }

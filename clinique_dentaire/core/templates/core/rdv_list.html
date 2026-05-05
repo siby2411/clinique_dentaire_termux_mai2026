@@ -1,0 +1,49 @@
+{% extends 'core/base.html' %}
+{% block title %}Rendez-vous{% endblock %}
+{% block content %}
+<h2>Rendez-vous</h2>
+<a href="core:core:rdv_create' %}" class="btn btn-primary mb-3">Prendre un rendez-vous</a>
+<form method="get" class="row g-3 mb-3">
+    <div class="col-auto">
+        <input type="date" name="date" class="form-control" value="{{ request.GET.date }}">
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-secondary">Filtrer</button>
+    </div>
+</form>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Patient</th>
+            <th>Dentiste</th>
+            <th>Date</th>
+            <th>Heure</th>
+            <th>Statut</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for rdv in rdvs %}
+        <tr>
+            <td>{{ rdv.patient.user.get_full_name }}</td>
+            <td>Dr. {{ rdv.dentiste.user.last_name }}</td>
+            <td>{{ rdv.date }}</td>
+            <td>{{ rdv.heure_debut }}</td>
+            <td>{{ rdv.get_statut_display }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% if is_paginated %}
+    <nav>
+        <ul class="pagination">
+            {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Précédent</a></li>
+            {% endif %}
+            <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+            {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Suivant</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+{% endif %}
+{% endblock %}

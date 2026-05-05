@@ -1,0 +1,106 @@
+from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+from .models import (
+    User, Patient, Dentiste, RendezVous, Soin, Facture, Paiement,
+    Achat, ArticleInventaire, MouvementStock, CompteFinancier,
+    EcritureComptable, FeuillePaie, IndicateurPerformance,
+    Presence, PresenceDetail, Radiographie, Conseil, ContratPersonnel,
+    TypeTraitement
+)
+
+# User admin personnalisé
+class CustomUserAdmin(UserAdmin):
+    list_display = ('username', 'email', 'role', 'is_staff')
+    list_filter = ('role', 'is_staff')
+    fieldsets = UserAdmin.fieldsets + (
+        ('Informations supplémentaires', {'fields': ('role', 'telephone', 'adresse')}),
+    )
+
+admin.site.register(User, CustomUserAdmin)
+
+# Modèles principaux
+@admin.register(Patient)
+class PatientAdmin(admin.ModelAdmin):
+    list_display = ('nom', 'prenom', 'telephone', 'email')
+    search_fields = ('nom', 'prenom', 'telephone')
+
+@admin.register(Dentiste)
+class DentisteAdmin(admin.ModelAdmin):
+    list_display = ('user', 'specialite', 'telephone')
+    search_fields = ('user__username', 'specialite')
+
+@admin.register(RendezVous)
+class RendezVousAdmin(admin.ModelAdmin):
+    list_display = ('patient', 'dentiste', 'date_rdv', 'statut')
+    list_filter = ('statut', 'date_rdv')
+    search_fields = ('patient__nom', 'dentiste__user__username')
+
+@admin.register(Soin)
+class SoinAdmin(admin.ModelAdmin):
+    list_display = ('nom', 'prix', 'duree')
+    search_fields = ('nom',)
+
+@admin.register(Facture)
+class FactureAdmin(admin.ModelAdmin):
+    list_display = ('numero', 'patient', 'montant_total', 'statut', 'date_creation')
+    list_filter = ('statut', 'date_creation')
+
+@admin.register(Paiement)
+class PaiementAdmin(admin.ModelAdmin):
+    list_display = ('facture', 'montant', 'mode', 'date_paiement')
+    list_filter = ('mode', 'date_paiement')
+
+# Gestion stock
+@admin.register(ArticleInventaire)
+class ArticleInventaireAdmin(admin.ModelAdmin):
+    list_display = ('nom', 'quantite', 'prix_unitaire', 'seuil_alerte')
+    search_fields = ('nom',)
+
+@admin.register(MouvementStock)
+class MouvementStockAdmin(admin.ModelAdmin):
+    list_display = ('article', 'type_mouvement', 'quantite', 'date_mouvement')
+    list_filter = ('type_mouvement', 'date_mouvement')
+    search_fields = ('article__nom',)
+
+@admin.register(Achat)
+class AchatAdmin(admin.ModelAdmin):
+    list_display = ('fournisseur', 'montant_total', 'date_achat')
+    search_fields = ('fournisseur',)
+
+# Finance
+@admin.register(CompteFinancier)
+class CompteFinancierAdmin(admin.ModelAdmin):
+    list_display = ('nom', 'solde', 'type_compte')
+
+@admin.register(EcritureComptable)
+class EcritureComptableAdmin(admin.ModelAdmin):
+    list_display = ('compte', 'date', 'debit', 'credit', 'libelle')
+    list_filter = ('date',)
+
+# RH
+@admin.register(FeuillePaie)
+class FeuillePaieAdmin(admin.ModelAdmin):
+    list_display = ('employe', 'mois', 'salaire_brut', 'net_a_payer')
+    list_filter = ('mois',)
+
+@admin.register(Presence)
+class PresenceAdmin(admin.ModelAdmin):
+    list_display = ('employe', 'date', 'statut')
+    list_filter = ('statut', 'date')
+
+@admin.register(ContratPersonnel)
+class ContratPersonnelAdmin(admin.ModelAdmin):
+    list_display = ('employe', 'type_contrat', 'date_debut', 'salaire_base')
+
+# Autres
+@admin.register(Radiographie)
+class RadiographieAdmin(admin.ModelAdmin):
+    list_display = ('patient', 'type', 'date_realisation')
+
+@admin.register(Conseil)
+class ConseilAdmin(admin.ModelAdmin):
+    list_display = ('titre', 'date_creation')
+
+@admin.register(IndicateurPerformance)
+class IndicateurPerformanceAdmin(admin.ModelAdmin):
+    list_display = ('nom', 'valeur', 'periode')

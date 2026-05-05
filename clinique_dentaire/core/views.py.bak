@@ -1,0 +1,109 @@
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.apps import apps
+from django.http import HttpResponse, Http404
+
+# Récupérer les modèles
+try:
+    Patient = apps.get_model('core', 'Patient')
+    RendezVous = apps.get_model('core', 'RendezVous')
+    Radiographie = apps.get_model('core', 'Radiographie')
+except:
+    from .models import Patient, RendezVous, Radiographie
+
+from .forms import RadiographieForm, RechercheForm, PatientForm, RendezVousForm
+
+def dashboard(request):
+    context = {
+        'patients_count': Patient.objects.count() if Patient else 0,
+        'rdv_count': RendezVous.objects.count() if RendezVous else 0,
+        'radiographies_count': Radiographie.objects.count() if Radiographie else 0,
+    }
+    return render(request, 'core/dashboard.html', context)
+
+def index(request):
+    return dashboard(request)
+
+@login_required
+def patient_list(request):
+    patients = Patient.objects.all().order_by('-id') if Patient else []
+    return render(request, 'core/patient_list.html', {'patients': patients})
+
+@login_required
+def patient_detail(request, pk):
+    patient = get_object_or_404(Patient, pk=pk)
+    return render(request, 'core/patient_detail.html', {'patient': patient})
+
+@login_required
+def patient_create(request):
+    if request.method == 'POST':
+        form = PatientForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Patient créé avec succès')
+            return redirect('patient_list')
+    else:
+        form = PatientForm()
+    return render(request, 'core/patient_form.html', {'form': form})
+
+@login_required
+def patient_edit(request, pk):
+    patient = get_object_or_404(Patient, pk=pk)
+    if request.method == 'POST':
+        form = PatientForm(request.POST, instance=patient)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Patient modifié')
+            return redirect('patient_detail', pk=pk)
+    else:
+        form = PatientForm(instance=patient)
+    return render(request, 'core/patient_form.html', {'form': form})
+
+@login_required
+def rendezvous_list(request):
+    rendezvous = RendezVous.objects.all().order_by('-date_rdv') if RendezVous else []
+    return render(request, 'core/rendezvous_list.html', {'rendezvous': rendezvous})
+
+@login_required
+def rendezvous_create(request):
+    if request.method == 'POST':
+        form = RendezVousForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Rendez-vous créé')
+            return redirect('rendezvous_list')
+    else:
+        form = RendezVousForm()
+    return render(request, 'core/rendezvous_form.html', {'form': form})
+
+@login_required
+def radiographie_list(request):
+    radiographies = Radiographie.objects.all().order_by('-date_upload') if Radiographie else []
+    return render(request, 'core/radiographie_list.html', {'radiographies': radiographies})
+
+@login_required
+def radiographie_create(request):
+    if request.method == 'POST':
+        form = RadiographieForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Radiographie ajoutée')
+            return redirect('radiographie_list')
+    else:
+        form = RadiographieForm()
+    return render(request, 'core/radiographie_form.html', {'form': form})
+
+@login_required
+def radiographie_detail(request, pk):
+    radiographie = get_object_or_404(Radiographie, pk=pk)
+    return render(request, 'core/radiographie_detail.html', {'radiographie': radiographie})
+
+def search(request):
+    form = RechercheForm(request.GET)
+    results = []
+    if form.is_valid() and Patient:
+        query = form.cleaned_data.get('query')
+        if query:
+            results = Patient.objects.filter(nom__icontains=query) | Patient.objects.filter(prenom__icontains=query)
+    return render(request, 'core/search.html', {'form': form, 'results': results})
